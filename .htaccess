@@ -1,0 +1,4 @@
+# Dossiers et fichiers jamais accessibles depuis le navigateur
+RewriteEngine On
+RewriteRule ^(config|includes|outils|_anciens|tests|vendor|\.git)(/|$) - [F,NC]
+RewriteRule ^(composer\.(json|lock)|phpunit\.xml)$ - [F,NC]

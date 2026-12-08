@@ -12,11 +12,12 @@ Racine du site (a ouvrir dans le navigateur) :
   fonctions.php          fonctions d'affichage (e(), lundiDeLaSemaine(), ...)
   requetes.php           requetes SQL du board (conferencesDeLaSemaine())
 
-Dossiers proteges par .htaccess (non accessibles depuis le navigateur) :
+Dossiers bloques par le .htaccess de la racine (non accessibles depuis le navigateur) :
   config/                database.php (acces MySQL), roles.php, permissions.php
   includes/              auth.php (session, peut(), exiger(), CSRF), db.php (PDO), 403.php
   outils/                creer_utilisateur.php (a lancer en ligne de commande)
   _anciens/              anciens fichiers remplaces, gardes pour reference
+  tests/                 tests unitaires PHPUnit
 
 Installation :
   1. Importer conferences_schema.sql dans MySQL (cree la base ProjetSPHEA).
@@ -30,3 +31,8 @@ Regles a respecter :
   - Noms de tables avec la casse du schema : User, Conference, Inscription, ...
   - Proteger une page :  exiger('board.voir');   Tester un droit :  peut('conference.modifier', $conf)
   - Les droits se modifient uniquement dans config/permissions.php.
+
+Tests unitaires :
+  1. composer install        (une seule fois, apres avoir recupere le projet)
+  2. composer test
+  Ajouter un test : fichier tests/XxxTest.php, methodes commencant par "test".

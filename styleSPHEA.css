@@ -441,6 +441,13 @@ small, .text-sm { font-size: var(--fs-sm); }
 .modal__body { padding: var(--sp-4); }
 .modal__footer { padding: var(--sp-4); display: flex; flex-wrap: wrap; gap: var(--sp-3); justify-content: flex-end; border-top: 1px solid var(--c-border); }
 .modal__close { background: none; border: none; font-size: 1.5rem; line-height: 1; color: var(--c-primary); min-width: 2.75rem; min-height: 2.75rem; }
+.conference-dialog {
+  width: min(36rem, calc(100% - 2rem)); max-width: none; max-height: calc(100% - 2rem);
+  padding: 0; overflow-y: auto;
+  border: 0; border-top: 6px solid var(--c-accent); border-radius: var(--radius-lg);
+  background: var(--c-surface); color: var(--c-text); box-shadow: var(--shadow-lg);
+}
+.conference-dialog::backdrop { background: rgba(0, 12, 77, 0.6); }
 
 /* 5.9 Board / agenda
    Mobile : liste verticale de jours. Desktop : grille semaine (voir §7).

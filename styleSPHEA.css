@@ -602,3 +602,15 @@ small, .text-sm { font-size: var(--fs-sm); }
   body { background: #fff; color: #000; }
   .card, .board__day, .reception__half { box-shadow: none; break-inside: avoid; }
 }
+.board__slot-title {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--muted, #666);
+    margin: 0 0 .5rem;
+}
+.board__slot + .board__slot {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px dashed currentColor;
+}

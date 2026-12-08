@@ -110,6 +110,41 @@ function lieuxConnus(PDO $pdo): array
     return array_values(array_unique($lieux));
 }
 
+/**
+ * Regroupe les conférences d'un même jour en "créneaux simultanés" pour les afficher côte à côte.
+ * Deux conférences sont dans le même groupe si leurs horaires se chevauchent
+ * (le chevauchement se propage : A chevauche B et B chevauche C -> A, B et C ensemble).
+ * Plusieurs conférences en même temps sont autorisées, mais jamais dans le même lieu
+ * (voir verifierCreneau()).
+ * Retourne [[conf, conf], [conf], ...] dans l'ordre chronologique ; dans un groupe, tri par lieu.
+ */
+function grouperParCreneau(array $conferences, DateTimeZone $fuseau): array
+{
+    $groupes   = [];
+    $finGroupe = null;   // fin la plus tardive du groupe en cours
+
+    foreach ($conferences as $conf) {   // déjà triées par date (ORDER BY c.date)
+        $debut = new DateTimeImmutable($conf['date'], $fuseau);
+        $fin   = $debut->modify('+' . (int) $conf['duree_minutes'] . ' minutes');
+
+        if ($finGroupe !== null && $debut < $finGroupe) {
+            $groupes[count($groupes) - 1][] = $conf;   // chevauche le groupe en cours
+            $finGroupe = max($finGroupe, $fin);
+        } else {
+            $groupes[] = [$conf];                      // nouveau groupe
+            $finGroupe = $fin;
+        }
+    }
+
+    // Ordre stable côte à côte : par lieu
+    foreach ($groupes as &$groupe) {
+        usort($groupe, fn(array $a, array $b) => [$a['lieu'], $a['date'], $a['id']] <=> [$b['lieu'], $b['date'], $b['id']]);
+    }
+    unset($groupe);
+
+    return $groupes;
+}
+
 /** Conférence à modifier (colonnes utiles aux contrôles), ou false si introuvable. */
 function getConferenceAdmin(PDO $pdo, int $id): array|false
 {
@@ -271,6 +306,22 @@ foreach ($conferences as $conf) {
         /* Le glisser-déposer HTML5 ne fonctionne pas au tactile : on garde le défilement de la page. */
         .draggable { touch-action: auto; }
         .event .seats, .event .form, .event .alert { margin-top: var(--sp-3); }
+        /* Plusieurs conférences peuvent avoir lieu en même temps (dans des salles différentes) :
+           chaque jour est une ligne pleine largeur, les conférences simultanées sont côte à côte.
+           Pour revenir à la grille 5 colonnes, supprimer la ligne .board ci-dessous. */
+        .board { grid-template-columns: 1fr; }
+        .simultane { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: flex-start; }
+        .simultane > .event { flex: 1 1 16rem; width: auto; min-width: 0; cursor: grab; }
+        .event[role="button"]:focus-visible { outline: 3px solid var(--c-accent); outline-offset: 2px; }
+        /* Fenêtre de modification : centrée sur grand écran (la feuille de style l'ancre en bas, style mobile) */
+        body.modal-open { overflow: hidden; }
+        .modal__header h2 { margin: 0; font-size: var(--fs-lg); }
+        .form--creneau { grid-template-columns: 1fr 1fr; }
+        .form--creneau .field--lieu { grid-column: 1 / -1; }
+        @media (min-width: 40rem) {
+            .modal { align-items: center; padding: var(--sp-5); }
+            .modal__dialog { max-width: 40rem; border-radius: var(--radius-lg); }
+        }
     </style>
 </head>
 <body>
@@ -296,7 +347,7 @@ foreach ($conferences as $conf) {
                 <div class="alert alert--<?= $flash[0] === 'success' ? 'success' : 'danger' ?> mb-4" role="alert"><?= e($flash[1]) ?></div>
             <?php endif; ?>
 
-            <p class="alert alert--info mb-4">Glissez une conférence sur un autre jour pour la déplacer (même heure, même lieu). Dépliez-la pour changer l'heure ou attribuer le lieu.</p>
+            <p class="alert alert--info mb-4">Glissez une conférence sur un autre jour pour la déplacer (même heure, même lieu). Cliquez dessus pour ouvrir sa fenêtre : vous y changerez la date, l'heure et le lieu, ou vous la supprimerez. Plusieurs conférences peuvent avoir lieu en même temps (affichées côte à côte), à condition d'être dans des salles différentes.</p>
 
             <!-- Navigation entre les semaines -->
             <div class="board__toolbar">
@@ -343,7 +394,10 @@ foreach ($conferences as $conf) {
                             <p class="text-sm text-muted">Aucune conférence</p>
                         <?php endif; ?>
 
-                        <?php foreach ($duJour as $conf): ?>
+                        <?php foreach (grouperParCreneau($duJour, $fuseau) as $groupe): ?>
+                        <!-- Un groupe = conférences qui se chevauchent dans le temps, affichées côte à côte -->
+                        <div class="simultane">
+                        <?php foreach ($groupe as $conf): ?>
                             <?php
                             $id    = (int) $conf['id'];
                             $debut = new DateTimeImmutable($conf['date'], $fuseau);
@@ -361,94 +415,23 @@ foreach ($conferences as $conf) {
                             $majeure  = mb_strtolower((string) $conf['lieu']) === mb_strtolower(LIEU_PAR_DEFAUT) && $places === CAPACITE_AMPHI;
                             $classeEvent = 'event' . ($majeure ? ' event--major' : '') . (!$ouverte ? ' event--closed' : '') . ($complet ? ' event--full' : '');
                             ?>
-                            <!-- <details> : ouverture au clic, sans JavaScript. Seul le <summary> est déplaçable
-                                 (les champs du formulaire restent donc sélectionnables). -->
-                            <details class="<?= $classeEvent ?>" id="conference-<?= $id ?>" data-id="<?= $id ?>">
-                                <summary class="draggable" draggable="true">
-                                    <span class="event__time"><?= $debut->format('H:i') ?> - <?= $fin->format('H:i') ?></span>
-                                    <br>
-                                    <span class="event__title"><?= e($conf['nom']) ?></span>
-                                    <br>
+                            <!-- Carte compacte : un clic ouvre la fenêtre de la conférence (voir plus bas).
+                                 Toute la carte est déplaçable (glisser-déposer) ; clic simple = ouverture. -->
+                            <article class="<?= $classeEvent ?> draggable" id="conference-<?= $id ?>" data-id="<?= $id ?>"
+                                     draggable="true" role="button" tabindex="0"
+                                     aria-haspopup="dialog" aria-controls="modal-<?= $id ?>"
+                                     data-modal="modal-<?= $id ?>">
+                                <span class="event__time"><?= $debut->format('H:i') ?> - <?= $fin->format('H:i') ?></span>
+                                <span class="event__title"><?= e($conf['nom']) ?></span>
+                                <span class="event__speaker">Lieu : <?= e((string) $conf['lieu']) ?></span>
+                                <span>
                                     <?php if ($majeure): ?><span class="badge badge--major">Majeure</span><?php endif; ?>
                                     <span class="badge <?= $ouverte ? 'badge--open' : 'badge--closed' ?>"><?= $ouverte ? 'Ouverte' : 'Fermée' ?></span>
                                     <?php if ($complet): ?><span class="badge badge--full">Complet</span><?php endif; ?>
-                                </summary>
-
-                                <dl class="meta">
-                                    <dt><strong>Nom de la conférence</strong></dt>
-                                    <dd><?= e($conf['nom']) ?></dd>
-                                    <dt><strong>Intervenant</strong></dt>
-                                    <dd><?= afficher($conf['nom_intervenant']) ?></dd>
-                                    <dt><strong>E-mail du professionnel</strong></dt>
-                                    <dd><?= afficher($conf['email_pro']) ?></dd>
-                                    <dt><strong>Contenu</strong></dt>
-                                    <dd><?= nl2br(afficher($conf['description'])) ?></dd>
-                                    <dt><strong>Classes concernées</strong></dt>
-                                    <dd><?= afficher($conf['classes']) ?></dd>
-                                    <dt><strong>Référent</strong></dt>
-                                    <dd><?= afficher($conf['referent_email']) ?></dd>
-                                    <dt><strong>Date</strong></dt>
-                                    <dd><time datetime="<?= $debut->format('Y-m-d') ?>"><?= e(dateEnFrancais($debut)) ?></time></dd>
-                                    <dt><strong>Durée</strong></dt>
-                                    <dd><?= e(dureeEnTexte($duree)) ?></dd>
-                                    <dt><strong>Lieu</strong></dt>
-                                    <dd><?= afficher($conf['lieu']) ?></dd>
-                                    <dt><strong>Enregistrement vidéo</strong></dt>
-                                    <dd><?= (int) $conf['enregistrement_autorise'] === 1 ? 'Autorisé' : 'Non autorisé' ?></dd>
-                                    <dt><strong>Inscrits</strong></dt>
-                                    <dd>
-                                        <?php if (empty($inscrits[$id])): ?>
-                                            Aucun inscrit
-                                        <?php else: ?>
-                                            <?= e(implode(', ', $inscrits[$id])) ?>
-                                        <?php endif; ?>
-                                    </dd>
-                                </dl>
-
-                                <!-- Places disponibles (nombre_places NULL = illimité) -->
-                                <div class="seats">
-                                    <?php if ($places === null): ?>
-                                        <span>Places illimitées – <?= $nbInscrits ?> inscrit(s)</span>
-                                    <?php else: ?>
-                                        <span><?= $nbInscrits ?> / <?= $places ?> places prises</span>
-                                        <div class="seats__bar">
-                                            <div class="seats__fill<?= $remplissage ?>" style="width: <?= $pourcent ?>%"></div>
-                                        </div>
-                                    <?php endif; ?>
-                                </div>
-
-                                <!-- Attribution du lieu + changement de créneau (alternative au glisser-déposer) -->
-                                <form class="form" method="post" action="">
-                                    <?= champCsrf() ?>
-                                    <input type="hidden" name="action" value="modifier">
-                                    <input type="hidden" name="id" value="<?= $id ?>">
-
-                                    <div class="field">
-                                        <label class="field__label" for="date-<?= $id ?>">Date</label>
-                                        <input class="input" type="date" id="date-<?= $id ?>" name="date" value="<?= $debut->format('Y-m-d') ?>" required>
-                                    </div>
-                                    <div class="field">
-                                        <label class="field__label" for="heure-<?= $id ?>">Heure</label>
-                                        <input class="input" type="time" id="heure-<?= $id ?>" name="heure" value="<?= $debut->format('H:i') ?>" required>
-                                    </div>
-                                    <div class="field">
-                                        <label class="field__label" for="lieu-<?= $id ?>">Lieu</label>
-                                        <input class="input" type="text" id="lieu-<?= $id ?>" name="lieu" list="liste-lieux"
-                                               maxlength="255" value="<?= e((string) $conf['lieu']) ?>" required>
-                                        <span class="field__help">Seul l'admin attribue les lieux.</span>
-                                    </div>
-                                    <button class="btn btn--primary btn--sm" type="submit">Enregistrer</button>
-                                </form>
-
-                                <!-- Suppression (confirmation côté navigateur ; les inscriptions sont supprimées en cascade) -->
-                                <form class="form" method="post" action=""
-                                      onsubmit="return confirm('Supprimer définitivement cette conférence et ses inscriptions ?');">
-                                    <?= champCsrf() ?>
-                                    <input type="hidden" name="action" value="supprimer">
-                                    <input type="hidden" name="id" value="<?= $id ?>">
-                                    <button class="btn btn--danger btn--sm" type="submit">Supprimer</button>
-                                </form>
-                            </details>
+                                </span>
+                            </article>
+                        <?php endforeach; ?>
+                        </div>
                         <?php endforeach; ?>
                         </div>
                     </section>
@@ -457,16 +440,108 @@ foreach ($conferences as $conf) {
         </div>
     </main>
 
+    <!-- Fenêtres de modification : une par conférence, hors de la grille pour ne pas gêner le glisser-déposer.
+         Les boutons du pied de fenêtre sont reliés aux formulaires par l'attribut form="..." (pas de formulaires imbriqués). -->
+    <?php foreach ($conferences as $conf): ?>
+        <?php
+        $id    = (int) $conf['id'];
+        $debut = new DateTimeImmutable($conf['date'], $fuseau);
+        $duree = (int) $conf['duree_minutes'];
+
+        $places     = $conf['nombre_places'] === null ? null : (int) $conf['nombre_places'];
+        $nbInscrits = (int) $conf['nb_inscrits'];
+        $pourcent   = $places ? min(100, (int) round($nbInscrits / $places * 100)) : 0;
+        $remplissage = $pourcent >= 100 ? ' is-full' : ($pourcent >= 80 ? ' is-almost-full' : '');
+        ?>
+        <div class="modal" id="modal-<?= $id ?>" role="dialog" aria-modal="true" aria-labelledby="modal-titre-<?= $id ?>">
+            <div class="modal__dialog">
+                <div class="modal__header">
+                    <h2 id="modal-titre-<?= $id ?>"><?= e($conf['nom']) ?></h2>
+                    <button class="modal__close" type="button" data-fermer aria-label="Fermer">&times;</button>
+                </div>
+
+                <div class="modal__body stack">
+                    <dl class="meta">
+                        <dt><strong>Intervenant</strong></dt>
+                        <dd><?= afficher($conf['nom_intervenant']) ?></dd>
+                        <dt><strong>E-mail du professionnel</strong></dt>
+                        <dd><?= afficher($conf['email_pro']) ?></dd>
+                        <dt><strong>Contenu</strong></dt>
+                        <dd><?= nl2br(afficher($conf['description'])) ?></dd>
+                        <dt><strong>Classes concernées</strong></dt>
+                        <dd><?= afficher($conf['classes']) ?></dd>
+                        <dt><strong>Référent</strong></dt>
+                        <dd><?= afficher($conf['referent_email']) ?></dd>
+                        <dt><strong>Durée</strong></dt>
+                        <dd><?= e(dureeEnTexte($duree)) ?></dd>
+                        <dt><strong>Enregistrement vidéo</strong></dt>
+                        <dd><?= (int) $conf['enregistrement_autorise'] === 1 ? 'Autorisé' : 'Non autorisé' ?></dd>
+                        <dt><strong>Inscrits</strong></dt>
+                        <dd><?= empty($inscrits[$id]) ? 'Aucun inscrit' : e(implode(', ', $inscrits[$id])) ?></dd>
+                    </dl>
+
+                    <!-- Places disponibles (nombre_places NULL = illimité) -->
+                    <div class="seats">
+                        <?php if ($places === null): ?>
+                            <span>Places illimitées – <?= $nbInscrits ?> inscrit(s)</span>
+                        <?php else: ?>
+                            <span><?= $nbInscrits ?> / <?= $places ?> places prises</span>
+                            <div class="seats__bar">
+                                <div class="seats__fill<?= $remplissage ?>" style="width: <?= $pourcent ?>%"></div>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+
+                    <!-- Attribution du lieu + changement de créneau -->
+                    <form class="form form--creneau" id="form-modifier-<?= $id ?>" method="post" action="">
+                        <?= champCsrf() ?>
+                        <input type="hidden" name="action" value="modifier">
+                        <input type="hidden" name="id" value="<?= $id ?>">
+
+                        <div class="field">
+                            <label class="field__label" for="date-<?= $id ?>">Date</label>
+                            <input class="input" type="date" id="date-<?= $id ?>" name="date" value="<?= $debut->format('Y-m-d') ?>" required>
+                        </div>
+                        <div class="field">
+                            <label class="field__label" for="heure-<?= $id ?>">Heure</label>
+                            <input class="input" type="time" id="heure-<?= $id ?>" name="heure" value="<?= $debut->format('H:i') ?>" required>
+                        </div>
+                        <div class="field field--lieu">
+                            <label class="field__label" for="lieu-<?= $id ?>">Lieu</label>
+                            <input class="input" type="text" id="lieu-<?= $id ?>" name="lieu" list="liste-lieux"
+                                   maxlength="255" value="<?= e((string) $conf['lieu']) ?>" required>
+                            <span class="field__help">Seul l'admin attribue les lieux.</span>
+                        </div>
+                    </form>
+
+                    <!-- Suppression (confirmation côté navigateur ; les inscriptions sont supprimées en cascade) -->
+                    <form id="form-supprimer-<?= $id ?>" method="post" action=""
+                          onsubmit="return confirm('Supprimer définitivement cette conférence et ses inscriptions ?');">
+                        <?= champCsrf() ?>
+                        <input type="hidden" name="action" value="supprimer">
+                        <input type="hidden" name="id" value="<?= $id ?>">
+                    </form>
+                </div>
+
+                <div class="modal__footer">
+                    <button class="btn btn--danger btn--sm" type="submit" form="form-supprimer-<?= $id ?>">Supprimer</button>
+                    <button class="btn btn--ghost btn--sm" type="button" data-fermer>Annuler</button>
+                    <button class="btn btn--primary btn--sm" type="submit" form="form-modifier-<?= $id ?>">Enregistrer</button>
+                </div>
+            </div>
+        </div>
+    <?php endforeach; ?>
+
     <script>
     // Glisser-déposer : on dépose une conférence sur un jour -> le formulaire caché part au serveur,
     // qui vérifie le créneau (lieu libre, 340 places en amphi) puis enregistre ou refuse.
     (function () {
         var form = document.getElementById('form-deplacer');
-        var enCours = null;   // <details> en cours de déplacement
+        var enCours = null;   // carte en cours de déplacement
 
-        document.querySelectorAll('summary.draggable').forEach(function (resume) {
+        document.querySelectorAll('.event.draggable').forEach(function (resume) {
             resume.addEventListener('dragstart', function (ev) {
-                enCours = resume.closest('details');
+                enCours = resume;
                 resume.classList.add('is-dragging');
                 ev.dataTransfer.effectAllowed = 'move';
                 ev.dataTransfer.setData('text/plain', enCours.dataset.id);   // requis par Firefox
@@ -495,6 +570,48 @@ foreach ($conferences as $conf) {
                 document.getElementById('deplacer-jour').value = zone.dataset.jour;
                 form.submit();
             });
+        });
+    })();
+
+    // Fenêtres de modification : ouverture au clic (ou Entrée / Espace), fermeture par la croix,
+    // « Annuler », un clic sur le fond ou la touche Échap. Le focus revient sur la carte à la fermeture.
+    (function () {
+        var ouverte = null;   // fenêtre ouverte
+        var origine = null;   // carte qui l'a ouverte
+
+        function ouvrir(modale, carte) {
+            ouverte = modale;
+            origine = carte;
+            modale.classList.add('is-open');
+            document.body.classList.add('modal-open');
+            var champ = modale.querySelector('input[name="date"]') || modale.querySelector('[data-fermer]');
+            if (champ) { champ.focus(); }
+        }
+
+        function fermer() {
+            if (!ouverte) { return; }
+            ouverte.classList.remove('is-open');
+            document.body.classList.remove('modal-open');
+            if (origine) { origine.focus(); }
+            ouverte = origine = null;
+        }
+
+        document.querySelectorAll('.event[data-modal]').forEach(function (carte) {
+            var modale = document.getElementById(carte.dataset.modal);
+            carte.addEventListener('click', function () { ouvrir(modale, carte); });
+            carte.addEventListener('keydown', function (ev) {
+                if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ouvrir(modale, carte); }
+            });
+        });
+
+        document.querySelectorAll('.modal').forEach(function (modale) {
+            modale.addEventListener('click', function (ev) {
+                if (ev.target === modale || ev.target.closest('[data-fermer]')) { fermer(); }
+            });
+        });
+
+        document.addEventListener('keydown', function (ev) {
+            if (ev.key === 'Escape') { fermer(); }
         });
     })();
     </script>

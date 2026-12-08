@@ -1,0 +1,32 @@
+SPHEA - organisation du projet
+==============================
+
+Racine du site (a ouvrir dans le navigateur) :
+  index.php              point d'entree, renvoie vers boardSPHEA.php
+  boardSPHEA.php         agenda de la semaine (page apres connexion)
+  connexion.php          connexion
+  inscriptionSPHEA.php   creation d'un compte etudiant
+  deconnexion.php        deconnexion (POST + jeton CSRF)
+  styleSPHEA.css         feuille de style unique
+  testSPHEA.html         page de test du CSS (aucun PHP)
+  fonctions.php          fonctions d'affichage (e(), lundiDeLaSemaine(), ...)
+  requetes.php           requetes SQL du board (conferencesDeLaSemaine())
+
+Dossiers proteges par .htaccess (non accessibles depuis le navigateur) :
+  config/                database.php (acces MySQL), roles.php, permissions.php
+  includes/              auth.php (session, peut(), exiger(), CSRF), db.php (PDO), 403.php
+  outils/                creer_utilisateur.php (a lancer en ligne de commande)
+  _anciens/              anciens fichiers remplaces, gardes pour reference
+
+Installation :
+  1. Importer conferences_schema.sql dans MySQL (cree la base ProjetSPHEA).
+  2. Verifier config/database.php (hote, port, utilisateur, mot de passe).
+  3. Creer un premier compte :  php outils/creer_utilisateur.php admin@exemple.fr 3
+     (roles : 0 etudiant, 1 professeur, 2 intervenant, 3 admin)
+  4. Ouvrir  http://localhost/<dossier>/connexion.php
+
+Regles a respecter :
+  - Une seule cle de session : $_SESSION['user'] (id, email, role, est_videur).
+  - Noms de tables avec la casse du schema : User, Conference, Inscription, ...
+  - Proteger une page :  exiger('board.voir');   Tester un droit :  peut('conference.modifier', $conf)
+  - Les droits se modifient uniquement dans config/permissions.php.

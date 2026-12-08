@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SPHEA – Page de test du CSS</title>
+  <link rel="stylesheet" href="styleSPHEA.css">
+</head>
+<body>
+
+  <!-- ===== En-tête / navigation ===== -->
+  <header class="site-header">
+    <div class="container">
+      <a class="brand" href="#">
+        <!-- Remplacer par : <img src="logo-hea.png" alt="HEA – Haute Ecole Arras"> -->
+        <span>SPHEA</span>
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+      <nav class="nav" id="nav" aria-label="Navigation principale">
+        <a class="nav__link is-active" href="#board" aria-current="page">Board</a>
+        <a class="nav__link" href="#conferences">Conférences</a>
+        <a class="nav__link" href="#formulaire">Créer</a>
+        <a class="nav__link" href="#accueil">Plan d'accueil</a>
+        <a class="nav__link" href="#admin">Admin</a>
+        <a class="nav__link" href="#etudiant">Étudiant</a>
+        <a class="nav__link" href="#videur">Videur</a>
+        <span class="user-chip">Rôle : professeur</span>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="container stack">
+
+      <!-- ===== Typographie & boutons ===== -->
+      <section>
+        <div class="page-header">
+          <div>
+            <h1 class="title-accent">Page de test SPHEA</h1>
+            <p class="text-muted">Vérification visuelle de tous les composants de styleSPHEA.css.</p>
+          </div>
+          <div class="cluster">
+            <button class="btn btn--primary">Primaire</button>
+            <button class="btn btn--accent">Accent</button>
+            <button class="btn btn--ghost">Contour</button>
+            <button class="btn btn--danger">Danger</button>
+            <button class="btn btn--primary" disabled>Désactivé</button>
+            <button class="btn btn--primary btn--sm" id="open-modal">Ouvrir la modale</button>
+          </div>
+        </div>
+
+        <h2>Titre niveau 2</h2>
+        <h3>Titre niveau 3</h3>
+        <p>Paragraphe de texte avec un <a href="#">lien</a>. <small>Texte secondaire (small).</small></p>
+      </section>
+
+      <!-- ===== Alertes ===== -->
+      <section class="stack" aria-label="Alertes">
+        <div class="alert alert--success">Succès : la conférence a bien été enregistrée.</div>
+        <div class="alert alert--info">Info : un lieu sera attribué par l'admin.</div>
+        <div class="alert alert--warning">Attention : il ne reste que quelques places.</div>
+        <div class="alert alert--danger">Erreur : champ obligatoire manquant.</div>
+      </section>
+
+      <!-- ===== Board / agenda ===== -->
+      <section id="board">
+        <h2 class="title-accent">Board / agenda</h2>
+        <div class="board__toolbar mt-4">
+          <div class="tabs" role="tablist">
+            <button class="tabs__tab is-active" role="tab" aria-selected="true">Semaine</button>
+            <button class="tabs__tab" role="tab" aria-selected="false">Liste</button>
+          </div>
+        </div>
+
+        <div class="board">
+          <article class="board__day">
+            <h3 class="board__day-title">Lundi</h3>
+            <div class="board__slot">
+              <button class="event" type="button">
+                <span class="event__time">09:00 – 11:00</span>
+                <span class="event__title">Conférence exemple A</span>
+                <span class="event__speaker">Intervenant · Entreprise</span>
+              </button>
+            </div>
+          </article>
+          <article class="board__day is-today">
+            <h3 class="board__day-title">Mardi (aujourd'hui)</h3>
+            <div class="board__slot">
+              <button class="event event--major" type="button">
+                <span class="event__time">14:00 – 16:00</span>
+                <span class="event__title">Conférence majeure (amphi)</span>
+                <span class="event__speaker">Intervenant · Entreprise</span>
+              </button>
+              <button class="event event--mine" type="button">
+                <span class="event__time">16:00 – 17:00</span>
+                <span class="event__title">Conférence inscrite</span>
+              </button>
+            </div>
+          </article>
+          <article class="board__day">
+            <h3 class="board__day-title">Mercredi</h3>
+            <div class="board__slot">
+              <button class="event event--closed" type="button">
+                <span class="event__time">10:00 – 12:00</span>
+                <span class="event__title">Conférence fermée</span>
+              </button>
+            </div>
+          </article>
+          <article class="board__day">
+            <h3 class="board__day-title">Jeudi</h3>
+            <div class="board__slot">
+              <button class="event event--full" type="button">
+                <span class="event__time">09:00 – 10:30</span>
+                <span class="event__title">Conférence complète</span>
+              </button>
+            </div>
+          </article>
+          <article class="board__day">
+            <h3 class="board__day-title">Vendredi</h3>
+            <div class="board__slot"><p class="text-muted text-sm">Aucune conférence.</p></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ===== Cartes & badges ===== -->
+      <section id="conferences">
+        <h2 class="title-accent">Cartes & badges</h2>
+        <div class="grid grid--3 mt-4">
+          <article class="card card--major">
+            <div class="card__header">
+              <h3>Conférence majeure</h3>
+              <span class="badge badge--major">Majeure</span>
+            </div>
+            <div class="card__body stack">
+              <div class="meta">
+                <span><strong>Intervenant :</strong> Nom Prénom</span>
+                <span><strong>Entreprise :</strong> Entreprise</span>
+                <span><strong>Date :</strong> 01/12/2026 · 14:00 · 2 h</span>
+                <span><strong>Référent :</strong> Professeur</span>
+              </div>
+              <div class="seats">
+                <span>312 / 340 places</span>
+                <div class="seats__bar"><div class="seats__fill is-almost-full" style="width:92%"></div></div>
+              </div>
+            </div>
+            <div class="card__footer">
+              <span class="badge badge--open">Ouverte</span>
+              <span class="badge badge--video">Captation</span>
+              <button class="btn btn--accent btn--sm">S'inscrire</button>
+            </div>
+          </article>
+
+          <article class="card card--clickable">
+            <div class="card__header">
+              <h3>Conférence ouverte</h3>
+              <span class="badge badge--open">Ouverte</span>
+            </div>
+            <div class="card__body stack">
+              <div class="meta">
+                <span><strong>Intervenant :</strong> Nom Prénom</span>
+                <span><strong>Date :</strong> 02/12/2026 · 09:00 · 1 h 30</span>
+              </div>
+              <div class="seats">
+                <span>12 / 30 places</span>
+                <div class="seats__bar"><div class="seats__fill" style="width:40%"></div></div>
+              </div>
+            </div>
+            <div class="card__footer">
+              <button class="btn btn--primary btn--sm">S'inscrire</button>
+              <button class="btn btn--ghost btn--sm">Détails</button>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card__header">
+              <h3>Conférence fermée</h3>
+              <span class="badge badge--closed">Fermée</span>
+            </div>
+            <div class="card__body stack">
+              <p class="text-muted">Accès réservé aux classes concernées.</p>
+              <div class="seats">
+                <span>30 / 30 places</span>
+                <div class="seats__bar"><div class="seats__fill is-full" style="width:100%"></div></div>
+              </div>
+            </div>
+            <div class="card__footer">
+              <span class="badge badge--full">Complet</span>
+              <button class="btn btn--primary btn--sm" disabled>S'inscrire</button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ===== Formulaire de création ===== -->
+      <section id="formulaire">
+        <h2 class="title-accent">Création d'une conférence</h2>
+        <form class="form form--2col mt-4" onsubmit="return false">
+          <div class="field">
+            <label class="field__label" for="nom">Nom de la conférence <span class="required">*</span></label>
+            <input class="input" id="nom" type="text" placeholder="Nom">
+          </div>
+          <div class="field">
+            <label class="field__label" for="intervenant">Intervenant et entreprise</label>
+            <input class="input" id="intervenant" type="text">
+          </div>
+          <div class="field">
+            <label class="field__label" for="email">Adresse mail du professionnel</label>
+            <input class="input" id="email" type="email" aria-invalid="true" value="adresse-invalide">
+            <span class="field__error">Adresse mail invalide.</span>
+          </div>
+          <div class="field">
+            <label class="field__label" for="date">Date et heure</label>
+            <input class="input" id="date" type="datetime-local">
+          </div>
+          <div class="field">
+            <label class="field__label" for="duree">Durée (minutes)</label>
+            <input class="input" id="duree" type="number" min="0">
+          </div>
+          <div class="field">
+            <label class="field__label" for="places">Nombre de places</label>
+            <input class="input" id="places" type="number" min="0">
+            <span class="field__help">Laisser vide = illimité.</span>
+          </div>
+          <div class="field">
+            <label class="field__label" for="referent">Professeur référent</label>
+            <select class="select" id="referent">
+              <option>Choisir…</option>
+              <option>Professeur 1</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field__label" for="lieu">Lieu</label>
+            <input class="input" id="lieu" type="text" value="Attribué par l'admin" disabled>
+          </div>
+          <div class="field field--full">
+            <label class="field__label" for="desc">Contenu (description)</label>
+            <textarea class="textarea" id="desc"></textarea>
+          </div>
+          <fieldset class="fieldset field--full">
+            <legend>Classes concernées</legend>
+            <div class="chip-group">
+              <span class="chip is-selected">SIO_2_SLAM</span>
+              <span class="chip is-selected">SIO_2_SISR</span>
+              <span class="chip">Autre classe</span>
+            </div>
+          </fieldset>
+          <div class="field field--full cluster">
+            <label class="switch">
+              <input type="checkbox" checked>
+              <span class="switch__track"></span>
+              <span>Conférence ouverte</span>
+            </label>
+            <label class="switch">
+              <input type="checkbox">
+              <span class="switch__track"></span>
+              <span>Enregistrement autorisé</span>
+            </label>
+            <label class="checkbox"><input type="checkbox"> Conférence majeure</label>
+          </div>
+          <div class="field--full cluster">
+            <button class="btn btn--primary" type="submit">Enregistrer</button>
+            <button class="btn btn--ghost" type="button">Annuler</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- ===== Plan d'accueil ===== -->
+      <section id="accueil">
+        <h2 class="title-accent">Plan d'accueil</h2>
+        <div class="reception mt-4">
+          <div class="reception__half">
+            <h3 class="reception__title">Matin</h3>
+            <ul class="reception__list">
+              <li class="reception__item">
+                <span class="reception__hour">09:00</span>
+                <span>Conférence exemple A <br><span class="reception__place">Amphithéâtre</span></span>
+              </li>
+              <li class="reception__item">
+                <span class="reception__hour">10:30</span>
+                <span>Conférence exemple B <br><span class="reception__place">Salle à définir</span></span>
+              </li>
+            </ul>
+          </div>
+          <div class="reception__half">
+            <h3 class="reception__title">Après-midi</h3>
+            <ul class="reception__list">
+              <li class="reception__item">
+                <span class="reception__hour">14:00</span>
+                <span>Conférence majeure <br><span class="reception__place">Amphithéâtre</span></span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== Interface admin ===== -->
+      <section id="admin">
+        <h2 class="title-accent">Interface admin (glisser-déposer)</h2>
+        <div class="admin-layout mt-4">
+          <aside class="admin-panel">
+            <h3 class="admin-panel__title">Conférences à placer</h3>
+            <div class="stack">
+              <div class="event draggable" draggable="true">
+                <span class="event__title">Conférence sans lieu</span>
+                <span class="event__speaker">Glisser vers l'agenda</span>
+              </div>
+              <div class="event draggable" draggable="true">
+                <span class="event__title">Autre conférence</span>
+              </div>
+            </div>
+          </aside>
+          <div class="admin-panel">
+            <h3 class="admin-panel__title">Créneau</h3>
+            <div class="drop-zone p-4 text-center text-muted" id="dz">Déposez une conférence ici</div>
+          </div>
+        </div>
+
+        <h3 class="mt-5 mb-4">Gestion des comptes</h3>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr><th>Email</th><th>Rôle</th><th>Videur</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>etudiant@exemple.fr</td><td>Étudiant</td><td><span class="badge">Non</span></td><td><button class="btn btn--ghost btn--sm">Modifier</button></td></tr>
+              <tr><td>prof@exemple.fr</td><td>Professeur</td><td><span class="badge badge--open">Oui</span></td><td><button class="btn btn--ghost btn--sm">Modifier</button></td></tr>
+              <tr><td>admin@exemple.fr</td><td>Admin</td><td><span class="badge">Non</span></td><td><button class="btn btn--danger btn--sm">Supprimer</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <nav class="pagination mt-4" aria-label="Pagination">
+          <a class="pagination__item" href="#">‹</a>
+          <a class="pagination__item" href="#" aria-current="page">1</a>
+          <a class="pagination__item" href="#">2</a>
+          <a class="pagination__item" href="#">›</a>
+        </nav>
+      </section>
+
+      <!-- ===== Interface étudiant ===== -->
+      <section id="etudiant">
+        <h2 class="title-accent">Interface étudiant</h2>
+        <div class="grid grid--2 mt-4">
+          <div class="validation-day">
+            <strong>Validation du jour</strong>
+            <span>3 h / 4 h validées</span>
+            <div class="progress"><div class="progress__fill" style="width:75%"></div></div>
+          </div>
+          <div class="validation-day is-complete">
+            <strong>Jour précédent</strong>
+            <span>4 h / 4 h validées</span>
+            <div class="progress"><div class="progress__fill is-complete" style="width:100%"></div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== Videur / QR ===== -->
+      <section id="videur">
+        <h2 class="title-accent">Videur / scan QR</h2>
+        <div class="scanner mt-4">
+          <div class="scanner__view">Zone caméra</div>
+          <div class="scanner__result scanner__result--ok">Entrée validée</div>
+          <div class="scanner__result scanner__result--ko">Entrée refusée</div>
+          <div class="qr-code">QR code ici</div>
+        </div>
+      </section>
+
+      <!-- ===== Connexion (aperçu) ===== -->
+      <section>
+        <h2 class="title-accent">Création de compte par clé</h2>
+        <div class="auth__card mt-4" style="margin-inline:auto">
+          <form class="form" onsubmit="return false">
+            <div class="field">
+              <label class="field__label" for="cle">Clé de section</label>
+              <input class="input" id="cle" type="text">
+              <span class="field__help">Clé valable 14 jours.</span>
+            </div>
+            <div class="field">
+              <label class="field__label" for="mail">Email</label>
+              <input class="input" id="mail" type="email">
+            </div>
+            <div class="field">
+              <label class="field__label" for="mdp">Mot de passe</label>
+              <input class="input" id="mdp" type="password">
+            </div>
+            <button class="btn btn--primary btn--block" type="submit">Créer mon compte</button>
+          </form>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">SPHEA · Page de test · <a href="#">Retour en haut</a></div>
+  </footer>
+
+  <!-- ===== Modale ===== -->
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal__dialog">
+      <div class="modal__header">
+        <h3 id="modal-title">Détails de la conférence</h3>
+        <button class="modal__close" type="button" id="close-modal" aria-label="Fermer">×</button>
+      </div>
+      <div class="modal__body stack">
+        <div class="meta">
+          <span><strong>Intervenant :</strong> Nom Prénom</span>
+          <span><strong>Date :</strong> 01/12/2026 · 14:00 · 2 h</span>
+          <span><strong>Référent :</strong> Professeur</span>
+        </div>
+        <p>Description de la conférence (texte d'exemple).</p>
+      </div>
+      <div class="modal__footer">
+        <button class="btn btn--ghost" type="button" id="cancel-modal">Fermer</button>
+        <button class="btn btn--primary" type="button">S'inscrire</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Menu mobile
+    const toggle = document.querySelector('.nav-toggle');
+    const nav = document.getElementById('nav');
+    toggle.addEventListener('click', () => {
+      const open = nav.classList.toggle('is-open');
+      toggle.setAttribute('aria-expanded', open);
+    });
+
+    // Modale
+    const modal = document.getElementById('modal');
+    document.getElementById('open-modal').addEventListener('click', () => modal.classList.add('is-open'));
+    ['close-modal', 'cancel-modal'].forEach(id =>
+      document.getElementById(id).addEventListener('click', () => modal.classList.remove('is-open')));
+    modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('is-open'); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') modal.classList.remove('is-open'); });
+
+    // Glisser-déposer (démo des états visuels)
+    const dz = document.getElementById('dz');
+    document.querySelectorAll('.draggable').forEach(el => {
+      el.addEventListener('dragstart', () => el.classList.add('is-dragging'));
+      el.addEventListener('dragend', () => el.classList.remove('is-dragging'));
+    });
+    dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('is-over'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('is-over'));
+    dz.addEventListener('drop', e => {
+      e.preventDefault();
+      dz.classList.remove('is-over');
+      dz.textContent = 'Conférence déposée ✔';
+    });
+  </script>
+</body>
+</html>

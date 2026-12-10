@@ -72,14 +72,15 @@ function toutesLesConferences(
 ): array {
     $sql = <<<'SQL'
         SELECT c.id,
-               c.nom,
-               c.nom_intervenant,
-               c.description,
-               c.date,
-               c.duree_minutes
+            c.nom,
+            c.nom_intervenant,
+            c.description,
+            c.date,
+            c.duree_minutes,
+            c.lieu
         FROM Conference c
         WHERE c.date >= :debut
-          AND c.date <  :fin
+        AND c.date <  :fin
         ORDER BY c.date, c.id
         SQL;
 

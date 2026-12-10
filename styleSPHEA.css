@@ -628,3 +628,39 @@ small, .text-sm { font-size: var(--fs-sm); }
 .lobby__title { font-size: 1.75rem; margin: 0 0 .25rem; }
 .lobby__speaker { font-size: 1.25rem; margin: 0 0 .5rem; }
 .lobby__desc { font-size: 1.1rem; margin: 0; color: var(--muted, #555); }
+/* Page d'accueil : programme (2/3) + affiche (1/3) */
+.container--wide { max-width: none; }
+
+.lobby-layout { display: grid; gap: var(--sp-5); grid-template-columns: 1fr; }
+
+.lobby-side {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--sp-3);
+    background: var(--c-surface);
+    border: 1px solid var(--c-border);
+    border-radius: var(--radius-lg);
+    padding: var(--sp-4);
+    overflow: hidden;          /* sécurité : rien ne dépasse du cadre */
+}
+.lobby-side h2 {
+    flex: 0 0 auto;            /* le titre garde sa hauteur */
+    text-align: center;
+}
+.lobby-side img {
+    flex: 1 1 0;               /* l'image prend l'espace restant */
+    min-height: 0;             /* indispensable pour qu'elle puisse rétrécir */
+    width: 100%;
+    object-fit: contain;
+    border-radius: var(--radius);
+}
+
+@media (min-width: 64rem) {
+    .lobby-layout { grid-template-columns: 2fr 1fr; align-items: start; }
+    .lobby-side {
+        position: sticky;
+        top: calc(var(--header-h) + var(--sp-4));
+        height: calc(100vh - var(--header-h) - var(--sp-6));
+    }
+}

@@ -34,6 +34,23 @@ if ($moment === 'matin') {
 }
 
 $conferences = toutesLesConferences(db(), $debutPeriode, $finPeriode);
+
+$formes = [
+    'matin' => [
+        'nom'   => 'Matin',
+        'du'    => 'du matin',          // "le programme du matin"
+        'ce'    => 'ce matin',          // "ce matin"
+        'le'    => 'le matin',          // "le matin"
+    ],
+    'apres-midi' => [
+        'nom'   => 'Après-midi',
+        'du'    => "de l'après-midi",   // "le programme de l'après-midi"
+        'ce'    => 'cet après-midi',    // "cet après-midi"
+        'le'    => "l'après-midi",      // "l'après-midi"
+    ],
+];
+$f = $formes[$moment];
+
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -52,7 +69,10 @@ $conferences = toutesLesConferences(db(), $debutPeriode, $finPeriode);
     </header>
 
     <main class="main">
-        <div class="container">
+        <div class="container container--wide">
+          <div class="lobby-layout">
+            <!-- Colonne de gauche (2/3) : le programme -->
+            <div class="lobby-main">
             <h1 class="title-accent mb-4">Conférences du jour</h1>
 
             <?php if (!$conferences): ?>
@@ -77,7 +97,10 @@ $conferences = toutesLesConferences(db(), $debutPeriode, $finPeriode);
                             <span class="reception__hour"><?= $debut->format('H:i') ?><br>– <?= $fin->format('H:i') ?></span>
                             <div>
                                 <strong><?= e($conf['nom']) ?></strong>
-                                <p class="reception__place"><?= afficher($intervenant) ?></p>
+                                <p class="fw-bold"><?= afficher($intervenant) ?></p>
+                                <?php if (!empty($conf['lieu'])): ?>
+                                    <p class="reception__place">📍 <?= e($conf['lieu']) ?></p>
+                                <?php endif; ?>
                                 <?php if (!empty($conf['description'])): ?>
                                     <p class="text-muted"><?= nl2br(afficher($conf['description'])) ?></p>
                                 <?php endif; ?>
@@ -86,6 +109,28 @@ $conferences = toutesLesConferences(db(), $debutPeriode, $finPeriode);
                     <?php endforeach; ?>
                 </ul>
             </section>
+            </div>
+            
+            <!-- Colonne de droite (1/3) : affiche / logo -->
+            <aside class="lobby-side" aria-label="Affiche">
+                <h2>✨ Conférences <?= e($f['du']) ?> ✨</h2>
+                <?php
+                // Dépose ton affiche à côté d'index.php, nommée affiche.jpg ou affiche.png
+                $affiche = null;
+                foreach (['affiche.jpg', 'affiche.png'] as $fichier) {
+                    if (is_file(__DIR__ . '/' . $fichier)) {
+                        $affiche = $fichier;
+                        break;
+                    }
+                }
+                ?>
+                <?php if ($affiche): ?>
+                    <img src="<?= e($affiche) ?>" alt="Affiche de l'événement">
+                <?php else: ?>
+                    <p class="text-muted text-center">Ajouter affiche.jpg ou affiche.png</p>
+                <?php endif; ?>
+            </aside>
+          </div>
         </div>
     </main>
 </body>

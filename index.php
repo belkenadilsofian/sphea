@@ -53,40 +53,39 @@ $conferences = toutesLesConferences(db(), $debutPeriode, $finPeriode);
 
     <main class="main">
         <div class="container">
-            <h1 class="title-accent mb-4"><?= e($libelle) ?> – <?= e(dateEnFrancais($jour)) ?></h1>
+            <h1 class="title-accent mb-4">Conférences du jour</h1>
 
             <?php if (!$conferences): ?>
                 <p class="alert alert--info mb-4">Aucune conférence prévue pour cette demi-journée.</p>
             <?php endif; ?>
 
-            <div class="lobby">
-                <?php foreach ($conferences as $conf): ?>
-                    <?php
-                    $debut = new DateTimeImmutable($conf['date'], $fuseau);
-                    $duree = (int) $conf['duree_minutes'];
-                    $fin = $debut->modify("+$duree minutes");
+            <!-- Classes .reception__* déjà présentes dans styleSPHEA.css (§5.10 Plan d'accueil) -->
+            <section class="reception__half">
+                <h2 class="reception__title"><?= e($libelle) ?> – <?= e(dateEnFrancais($jour)) ?></h2>
+                <ul class="reception__list">
+                    <?php foreach ($conferences as $conf): ?>
+                        <?php
+                        $debut = new DateTimeImmutable($conf['date'], $fuseau);
+                        $duree = (int) $conf['duree_minutes'];
+                        $fin = $debut->modify("+$duree minutes");
 
-                    $intervenant = $conf['nom_intervenant']
-                        ?: trim(($conf['intervenant_prenom'] ?? '') . ' ' . ($conf['intervenant_nom'] ?? ''));
-                    $enCours = $maintenant >= $debut && $maintenant < $fin;
-                    ?>
-                    <article class="lobby__event<?= $enCours ? ' is-now' : '' ?>">
-                        <p class="lobby__time"><?= $debut->format('H:i') ?> - <?= $fin->format('H:i') ?></p>
-                        <div class="lobby__body">
-                            <h2 class="lobby__title"><?= e($conf['nom']) ?></h2>
-                            <p class="lobby__speaker">
-                                <?= afficher($intervenant) ?>
-                                <?php if (!empty($conf['entreprise_intervenant'])): ?>
-                                    – <?= e($conf['entreprise_intervenant']) ?>
+                        $intervenant = $conf['nom_intervenant']
+                            ?: trim(($conf['intervenant_prenom'] ?? '') . ' ' . ($conf['intervenant_nom'] ?? ''));
+                        $enCours = $maintenant >= $debut && $maintenant < $fin;
+                        ?>
+                        <li class="reception__item<?= $enCours ? ' is-now' : '' ?>">
+                            <span class="reception__hour"><?= $debut->format('H:i') ?><br>– <?= $fin->format('H:i') ?></span>
+                            <div>
+                                <strong><?= e($conf['nom']) ?></strong>
+                                <p class="reception__place"><?= afficher($intervenant) ?></p>
+                                <?php if (!empty($conf['description'])): ?>
+                                    <p class="text-muted"><?= nl2br(afficher($conf['description'])) ?></p>
                                 <?php endif; ?>
-                            </p>
-                            <?php if (!empty($conf['description'])): ?>
-                                <p class="lobby__desc"><?= nl2br(afficher($conf['description'])) ?></p>
-                            <?php endif; ?>
-                        </div>
-                    </article>
-                <?php endforeach; ?>
-            </div>
+                            </div>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            </section>
         </div>
     </main>
 </body>

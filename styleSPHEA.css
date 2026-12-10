@@ -614,3 +614,17 @@ small, .text-sm { font-size: var(--fs-sm); }
     padding-top: 1rem;
     border-top: 1px dashed currentColor;
 }
+.lobby { display: grid; gap: 1.25rem; }
+.lobby__event {
+    display: flex;
+    gap: 2rem;
+    align-items: baseline;
+    padding: 1.25rem 1.5rem;
+    border-left: 6px solid var(--accent, #888);
+    background: #fff;
+}
+.lobby__event.is-now { background: #fff8e1; border-left-color: #f5a623; }
+.lobby__time { font-size: 2rem; font-weight: 700; white-space: nowrap; margin: 0; }
+.lobby__title { font-size: 1.75rem; margin: 0 0 .25rem; }
+.lobby__speaker { font-size: 1.25rem; margin: 0 0 .5rem; }
+.lobby__desc { font-size: 1.1rem; margin: 0; color: var(--muted, #555); }

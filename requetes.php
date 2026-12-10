@@ -58,3 +58,36 @@ function conferencesDeLaSemaine(
 
     return $requete->fetchAll(PDO::FETCH_ASSOC);
 }
+
+/**
+ * TOUTES les conférences entre $debut (inclus) et $fin (exclue), quel que soit
+ * le compte concerné. Sert à l'affichage d'accueil (index.php).
+ *
+ * Mêmes colonnes que conferencesDeLaSemaine() : rien de sensible n'est renvoyé.
+ */
+function toutesLesConferences(
+    PDO $pdo,
+    DateTimeImmutable $debut,
+    DateTimeImmutable $fin
+): array {
+    $sql = <<<'SQL'
+        SELECT c.id,
+               c.nom,
+               c.nom_intervenant,
+               c.description,
+               c.date,
+               c.duree_minutes
+        FROM Conference c
+        WHERE c.date >= :debut
+          AND c.date <  :fin
+        ORDER BY c.date, c.id
+        SQL;
+
+    $requete = $pdo->prepare($sql);
+    $requete->execute([
+        'debut' => $debut->format('Y-m-d H:i:s'),
+        'fin'   => $fin->format('Y-m-d H:i:s'),
+    ]);
+
+    return $requete->fetchAll(PDO::FETCH_ASSOC);
+}

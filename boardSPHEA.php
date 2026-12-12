@@ -33,6 +33,9 @@ foreach (conferencesDeLaSemaine(db(), $user['id'], $lundi, $lundi->modify('+7 da
     <header class="site-header">
         <div class="container">
             <a class="brand" href="boardSPHEA.php">SPHEA</a>
+            <?php if ((int) ($user['role'] ?? -1) === 3): ?>   <?php /* 3 = admin (voir roles.php) : bouton visible uniquement pour l'admin */ ?>
+                <a class="btn btn--primary btn--sm" href="adminAgenda.php" style="margin-right: auto; margin-left: var(--sp-4);">Interface admin</a>
+            <?php endif; ?>
             <div class="cluster">
                 <span class="user-chip"><?= e($user['email'] ?? '') ?></span>
                 <form method="post" action="deconnexion.php">
@@ -80,32 +83,48 @@ foreach (conferencesDeLaSemaine(db(), $user['id'], $lundi, $lundi->modify('+7 da
                                 ?: trim(($conf['intervenant_prenom'] ?? '') . ' ' . ($conf['intervenant_nom'] ?? ''));
                             $referent = trim(($conf['referent_prenom'] ?? '') . ' ' . ($conf['referent_nom'] ?? ''));
                             ?>
-                            <!-- <details> : ouverture au clic, sans JavaScript -->
-                            <details class="event" id="conference-<?= (int) $conf['id'] ?>">
-                                <summary>
-                                    <span class="event__time"><?= $debut->format('H:i') ?> - <?= $fin->format('H:i') ?></span>
-                                    <br>
-                                    <span class="event__title"><?= e($conf['nom']) ?></span>
-                                </summary>
-                                <dl class="meta">
-                                    <dt><strong>Nom de la conférence</strong></dt>
-                                    <dd><?= e($conf['nom']) ?></dd>
-                                    <dt><strong>Intervenant</strong></dt>
-                                    <dd><?= afficher($intervenant) ?></dd>
-                                    <dt><strong>Entreprise</strong></dt>
-                                    <dd><?= afficher($conf['entreprise_intervenant'] ?? null) ?></dd>
-                                    <dt><strong>Contenu</strong></dt>
-                                    <dd><?= nl2br(afficher($conf['description'])) ?></dd>
-                                    <dt><strong>Date</strong></dt>
-                                    <dd><time datetime="<?= $debut->format('Y-m-d') ?>"><?= e(dateEnFrancais($debut)) ?></time></dd>
-                                    <dt><strong>Heure</strong></dt>
-                                    <dd><?= $debut->format('H:i') ?></dd>
-                                    <dt><strong>Durée</strong></dt>
-                                    <dd><?= e(dureeEnTexte($duree)) ?></dd>
-                                    <dt><strong>Référent</strong></dt>
-                                    <dd><?= afficher($referent) ?></dd>
-                                </dl>
-                            </details>
+                            <button
+                                class="event"
+                                id="conference-<?= (int) $conf['id'] ?>"
+                                type="button"
+                                aria-haspopup="dialog"
+                                aria-controls="conference-details-<?= (int) $conf['id'] ?>"
+                            >
+                                <span class="event__time"><?= $debut->format('H:i') ?> - <?= $fin->format('H:i') ?></span>
+                                <span class="event__title"><?= e($conf['nom']) ?></span>
+                            </button>
+                            <dialog
+                                class="conference-dialog"
+                                id="conference-details-<?= (int) $conf['id'] ?>"
+                                aria-labelledby="conference-title-<?= (int) $conf['id'] ?>"
+                            >
+                                <header class="modal__header">
+                                    <h2 id="conference-title-<?= (int) $conf['id'] ?>"><?= e($conf['nom']) ?></h2>
+                                    <form method="dialog">
+                                        <button class="modal__close" type="submit" aria-label="Fermer">×</button>
+                                    </form>
+                                </header>
+                                <div class="modal__body">
+                                    <dl class="meta">
+                                        <dt><strong>Nom de la conférence</strong></dt>
+                                        <dd><?= e($conf['nom']) ?></dd>
+                                        <dt><strong>Intervenant</strong></dt>
+                                        <dd><?= afficher($intervenant) ?></dd>
+                                        <dt><strong>Entreprise</strong></dt>
+                                        <dd><?= afficher($conf['entreprise_intervenant'] ?? null) ?></dd>
+                                        <dt><strong>Contenu</strong></dt>
+                                        <dd><?= nl2br(afficher($conf['description'])) ?></dd>
+                                        <dt><strong>Date</strong></dt>
+                                        <dd><time datetime="<?= $debut->format('Y-m-d') ?>"><?= e(dateEnFrancais($debut)) ?></time></dd>
+                                        <dt><strong>Heure</strong></dt>
+                                        <dd><?= $debut->format('H:i') ?></dd>
+                                        <dt><strong>Durée</strong></dt>
+                                        <dd><?= e(dureeEnTexte($duree)) ?></dd>
+                                        <dt><strong>Référent</strong></dt>
+                                        <dd><?= afficher($referent) ?></dd>
+                                    </dl>
+                                </div>
+                            </dialog>
                         <?php endforeach; ?>
                         </div>
                     </section>
@@ -113,5 +132,18 @@ foreach (conferencesDeLaSemaine(db(), $user['id'], $lundi, $lundi->modify('+7 da
             </div>
         </div>
     </main>
+    <script>
+        document.querySelectorAll('.event[aria-controls]').forEach((trigger) => {
+            const dialog = document.getElementById(trigger.getAttribute('aria-controls'));
+            if (!(dialog instanceof HTMLDialogElement)) {
+                throw new Error('La fenêtre de détails de la conférence est introuvable.');
+            }
+
+            trigger.addEventListener('click', () => dialog.showModal());
+            dialog.addEventListener('click', (event) => {
+                if (event.target === dialog) dialog.close();
+            });
+        });
+    </script>
 </body>
 </html>

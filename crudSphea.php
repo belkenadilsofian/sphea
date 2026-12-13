@@ -216,7 +216,10 @@ function libelleRole(int $role, array $roles): string
 
 <main class="main">
     <div class="container">
-        <h1 class="title-accent mb-4">Gestion des utilisateurs</h1>
+        <div class="board__toolbar">
+            <h1 class="title-accent">Gestion des utilisateurs</h1>
+            <a class="btn btn--primary" href="conference.php">Gérer les conférences</a>
+        </div>
 
         <?php if ($flash): ?>
             <p class="alert alert--<?= $flash['type'] === 'success' ? 'success' : 'danger' ?> mb-4" role="status">

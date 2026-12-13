@@ -33,6 +33,9 @@ foreach (conferencesDeLaSemaine(db(), $user['id'], $lundi, $lundi->modify('+7 da
     <header class="site-header">
         <div class="container">
             <a class="brand" href="boardSPHEA.php">SPHEA</a>
+            <?php if ($user['role'] === ROLE_ADMIN || $user['role'] === ROLE_PROFESSEUR): ?>
+                <a class="btn btn--primary" href="conference.php">Gérer les conférences</a>
+            <?php endif; ?>
             <div class="cluster">
                 <span class="user-chip"><?= e($user['email'] ?? '') ?></span>
                 <form method="post" action="deconnexion.php">

@@ -33,6 +33,9 @@ foreach (conferencesDeLaSemaine(db(), $user['id'], $lundi, $lundi->modify('+7 da
     <header class="site-header">
         <div class="container">
             <a class="brand" href="boardSPHEA.php">SPHEA</a>
+            <?php if ((int) ($user['role'] ?? -1) === 3): ?>   <?php /* 3 = admin (voir roles.php) : bouton visible uniquement pour l'admin */ ?>
+                <a class="btn btn--primary btn--sm" href="adminAgenda.php" style="margin-right: auto; margin-left: var(--sp-4);">Interface admin</a>
+            <?php endif; ?>
             <div class="cluster">
                 <span class="user-chip"><?= e($user['email'] ?? '') ?></span>
                 <form method="post" action="deconnexion.php">

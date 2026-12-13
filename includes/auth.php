@@ -4,6 +4,8 @@
  *
  *   exiger('conference.creer');                  // protège une page
  *   if (peut('conference.modifier', $conf)) {}   // renvoie true ou false
+ *
+ * Pages d'administration : voir verifierAcces([ROLE_ADMIN]) dans checkrightsSPHEA.php.
  */
 
 require_once __DIR__ . '/../config/roles.php';

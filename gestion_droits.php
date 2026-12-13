@@ -1,8 +1,15 @@
 <?php
 declare(strict_types=1);
 
-require __DIR__ . '/includes/auth.php';
-require __DIR__ . '/includes/config.php';
+require_once __DIR__ . '/includes/auth.php';   // session, user(), champCsrf(), csrfValide() (charge aussi roles.php)
+require_once __DIR__ . '/checkrightsSPHEA.php'; // verifierAcces()
+require_once __DIR__ . '/includes/db.php';     // db()
+require_once __DIR__ . '/fonctions.php';       // e()
+
+verifierAcces([ROLE_ADMIN]);   // pas administrateur -> redirigé vers boardSPHEA.php
+
+$pdo  = db();
+$idMoi = user()['id'];   // id du compte connecté (on ne peut pas modifier son propre rôle)
 
 $roles = [
     0 => 'Étudiant',
@@ -15,14 +22,17 @@ $message = '';
 $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    verify_csrf();
+    if (!csrfValide()) {
+        http_response_code(403);
+        exit('Requête invalide. Rechargez la page et réessayez.');
+    }
 
     $targetId = filter_input(INPUT_POST, 'user_id', FILTER_VALIDATE_INT);
     $newRole = filter_input(INPUT_POST, 'role', FILTER_VALIDATE_INT);
 
     if (!$targetId || $newRole === false || $newRole === null || !array_key_exists($newRole, $roles)) {
         $error = 'Les informations transmises sont invalides.';
-    } elseif ($targetId === (int)$_SESSION['user_id']) {
+    } elseif ($targetId === $idMoi) {
         $error = 'Vous ne pouvez pas modifier vos propres droits depuis cette page.';
     } else {
         try {
@@ -62,16 +72,16 @@ function role_label(int $role, array $roles): string
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Gestion des droits - SPHEA</title>
-    <link rel="stylesheet" href="css/admin.css">
+    <link rel="stylesheet" href="styleSPHEA.css">
 </head>
 <body>
 <header class="topbar">
     <div><span class="brand">SPHEA</span><span class="muted">Administration</span></div>
     <div class="header-actions">
         <span class="role">Administrateur</span>
-        <a class="button small secondary" href="index.php">Accueil</a>
-        <form method="post" action="logout.php">
-            <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+        <a class="button small secondary" href="boardSPHEA.php">Mon agenda</a>
+        <form method="post" action="deconnexion.php">
+            <?= champCsrf() ?>
             <button class="button small secondary" type="submit">Déconnexion</button>
         </form>
     </div>
@@ -84,7 +94,7 @@ function role_label(int $role, array $roles): string
             <h1>Droits des utilisateurs</h1>
             <p class="muted">Consultez les comptes et modifiez leur rôle sur la plateforme SPHEA.</p>
         </div>
-        <a class="toplink" href="index.php">← Retour à l’administration</a>
+        <a class="toplink" href="crudSphea.php">← Retour à l’administration</a>
     </section>
 
     <?php if ($message !== ''): ?><div class="alert success" role="status"><?= e($message) ?></div><?php endif; ?>
@@ -100,26 +110,26 @@ function role_label(int $role, array $roles): string
                 <?php if (!$users): ?>
                     <tr><td colspan="3" class="empty">Aucun utilisateur trouvé.</td></tr>
                 <?php else: ?>
-                    <?php foreach ($users as $user): ?>
+                    <?php foreach ($users as $compte): ?>
                         <tr>
                             <td>
-                                <strong><?= e($user['email']) ?></strong>
-                                <small>Identifiant : <?= (int)$user['id'] ?></small>
-                                <?php if ((int)$user['id'] === (int)$_SESSION['user_id']): ?>
+                                <strong><?= e($compte['email']) ?></strong>
+                                <small>Identifiant : <?= (int)$compte['id'] ?></small>
+                                <?php if ((int)$compte['id'] === $idMoi): ?>
                                     <small>Votre compte</small>
                                 <?php endif; ?>
                             </td>
-                            <td><span class="pill"><?= e(role_label((int)$user['role'], $roles)) ?></span></td>
+                            <td><span class="pill"><?= e(role_label((int)$compte['role'], $roles)) ?></span></td>
                             <td>
-                                <?php if ((int)$user['id'] === (int)$_SESSION['user_id']): ?>
+                                <?php if ((int)$compte['id'] === $idMoi): ?>
                                     <span class="muted">Modification personnelle désactivée</span>
                                 <?php else: ?>
                                     <form method="post" class="role-edit-form">
-                                        <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
-                                        <input type="hidden" name="user_id" value="<?= (int)$user['id'] ?>">
-                                        <select name="role" aria-label="Nouveau rôle pour <?= e($user['email']) ?>">
+                                        <?= champCsrf() ?>
+                                        <input type="hidden" name="user_id" value="<?= (int)$compte['id'] ?>">
+                                        <select name="role" aria-label="Nouveau rôle pour <?= e($compte['email']) ?>">
                                             <?php foreach ($roles as $value => $label): ?>
-                                                <option value="<?= $value ?>" <?= (int)$user['role'] === $value ? 'selected' : '' ?>>
+                                                <option value="<?= $value ?>" <?= (int)$compte['role'] === $value ? 'selected' : '' ?>>
                                                     <?= e($label) ?> (<?= $value ?>)
                                                 </option>
                                             <?php endforeach; ?>

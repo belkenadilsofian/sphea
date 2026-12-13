@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 // Tous les require se font AVANT le moindre affichage (sinon header() échoue).
-require_once __DIR__ . '/includes/auth.php';   // session, user(), peut(), exiger(), champCsrf()
+require_once __DIR__ . '/includes/auth.php';   // session, user(), peut(), exiger(), champCsrf() (charge aussi roles.php : ROLE_ADMIN)
 require_once __DIR__ . '/includes/db.php';     // db()
 require_once __DIR__ . '/fonctions.php';       // e(), afficher(), lundiDeLaSemaine(), dateEnFrancais(), dureeEnTexte()
 require_once __DIR__ . '/requetes.php';        // conferencesDeLaSemaine()
@@ -33,8 +33,8 @@ foreach (conferencesDeLaSemaine(db(), $user['id'], $lundi, $lundi->modify('+7 da
     <header class="site-header">
         <div class="container">
             <a class="brand" href="boardSPHEA.php">SPHEA</a>
-            <?php if ((int) ($user['role'] ?? -1) === 3): ?>   <?php /* 3 = admin (voir roles.php) : bouton visible uniquement pour l'admin */ ?>
-                <a class="btn btn--primary btn--sm" href="adminAgenda.php" style="margin-right: auto; margin-left: var(--sp-4);">Interface admin</a>
+            <?php if ($user['role'] === ROLE_ADMIN || $user['role'] === ROLE_PROFESSEUR): ?>
+                <a class="btn btn--primary" href="conference.php">Gérer les conférences</a>
             <?php endif; ?>
             <div class="cluster">
                 <span class="user-chip"><?= e($user['email'] ?? '') ?></span>
@@ -48,7 +48,12 @@ foreach (conferencesDeLaSemaine(db(), $user['id'], $lundi, $lundi->modify('+7 da
 
     <main class="main">
         <div class="container">
-            <h1 class="title-accent mb-4">Mon agenda</h1>
+            <div class="board__toolbar">
+                <h1 class="title-accent">Mon agenda</h1>
+                <?php if ($user['role'] === ROLE_ADMIN): ?>
+                    <a class="btn btn--primary" href="crudSphea.php">Administration</a>
+                <?php endif; ?>
+            </div>
             <h2 class="mb-4">Semaine du <?= e(lcfirst(dateEnFrancais($lundi))) ?> au <?= e(lcfirst(dateEnFrancais($lundi->modify('+4 days')))) ?></h2>
             <!-- <h2 class="mb-4">Semaine du 5 octobre 2026 au 11 octobre 2026</h2> -->
 

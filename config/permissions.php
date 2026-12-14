@@ -13,6 +13,7 @@ return [
             'inscription.creer',        
             'inscription.voir_nombre',
             'heures.valider',           
+            'espace_etudiant.voir',
         ],
         'ses' => [],
     ],

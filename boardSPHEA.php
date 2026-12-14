@@ -37,6 +37,9 @@ foreach (conferencesDeLaSemaine(db(), $user['id'], $lundi, $lundi->modify('+7 da
                 <a class="btn btn--primary" href="conference.php">Gérer les conférences</a>
             <?php endif; ?>
             <div class="cluster">
+                <?php if (peut('espace_etudiant.voir')): ?>
+                    <a class="nav__link" href="conferences.php">Conférences</a>
+                <?php endif; ?>
                 <span class="user-chip"><?= e($user['email'] ?? '') ?></span>
                 <form method="post" action="deconnexion.php">
                     <?= champCsrf() ?>

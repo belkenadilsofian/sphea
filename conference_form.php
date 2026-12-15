@@ -13,6 +13,7 @@ function conferenceParDefaut(): array
     return [
         'nom'             => '',
         'nom_intervenant' => '',
+        'entreprise'      => '',
         'email_pro'       => '',
         'description'     => '',
         'date'            => '',        // format du champ datetime-local : 2026-12-10T09:30
@@ -60,6 +61,7 @@ function lireConference(array $post, PDO $pdo, bool $estAdmin, string $lieuActue
     $donnees = [
         'nom'             => $texte('nom'),
         'nom_intervenant' => $texte('nom_intervenant'),
+        'entreprise'      => $texte('entreprise_intervenant'),
         'email_pro'       => $texte('email_pro'),
         'description'     => $texte('description'),
         'date'            => $texte('date'),
@@ -106,6 +108,8 @@ function lireConference(array $post, PDO $pdo, bool $estAdmin, string $lieuActue
         $erreur = 'La durée doit être un nombre entier de minutes supérieur à zéro.';
     } elseif ($donnees['places'] === false || ($donnees['places'] !== null && $donnees['places'] < 0)) {
         $erreur = 'Le nombre de places doit être un entier positif ou nul.';
+    } elseif (mb_strlen($donnees['entreprise']) > 255) {
+        $erreur = 'Le nom de l’entreprise ne doit pas dépasser 255 caractères.';
     } elseif ($donnees['email_pro'] !== '' && !filter_var($donnees['email_pro'], FILTER_VALIDATE_EMAIL)) {
         $erreur = 'L’adresse e-mail professionnelle est invalide.';
     } elseif ($donnees['prof'] === false || $donnees['intervenant'] === false || $classesInvalides) {
@@ -165,6 +169,12 @@ function afficherFormulaireConference(
             <label class="field__label" for="nom_intervenant">Nom de l’intervenant</label>
             <input class="input" id="nom_intervenant" type="text" name="nom_intervenant" maxlength="255"
                    value="<?= e((string) $v['nom_intervenant']) ?>">
+        </div>
+
+        <div class="field">
+            <label class="field__label" for="entreprise_intervenant">Entreprise de l’intervenant</label>
+            <input class="input" id="entreprise_intervenant" type="text" name="entreprise_intervenant" maxlength="255"
+                   value="<?= e((string) $v['entreprise']) ?>">
         </div>
 
         <div class="field">

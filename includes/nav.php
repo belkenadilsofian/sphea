@@ -2,8 +2,12 @@
 declare(strict_types=1);
 
 /**
- * Boutons de navigation de la barre du haut, identiques sur toutes les pages :
- *   Board  |  Mon agenda  |  Conférences (professeur, admin)  |  Utilisateurs (admin)
+ * Boutons de navigation de la barre du haut, identiques sur toutes les pages.
+ *
+ *   Administrateur : Board | Mon agenda (adminAGENDA.php)    | Conférences (gestion) | Utilisateurs
+ *   Professeur     :         Mon agenda (boardSPHEA.php)     | Conférences (gestion)
+ *   Intervenant    :         Mon agenda (boardSPHEA.php)
+ *   Étudiant       : Board | Mon agenda (etudiantAGENDA.php) | Conférences (inscriptions, conferences.php)
  *
  * Prérequis : includes/auth.php chargé avant l'appel (user() et les constantes ROLE_*).
  * $pageCourante : 'board', 'agenda', 'conferences' ou 'utilisateurs' (le bouton de la page
@@ -16,13 +20,26 @@ function afficherNavigation(string $pageCourante): void
 {
     $role = user()['role'] ?? null;
 
-    // L'agenda dépend du rôle : administrateur -> adminAGENDA.php, tous les autres -> etudiantAGENDA.php
-    $agenda = $role === ROLE_ADMIN ? 'adminAGENDA.php' : 'etudiantAGENDA.php';
+    // Chaque rôle a sa page d'agenda. Professeurs et intervenants n'ont pas la permission
+    // « espace_etudiant.voir » : ils utilisent l'agenda de base (boardSPHEA.php).
+    if ($role === ROLE_ADMIN) {
+        $agenda = 'adminAGENDA.php';
+    } elseif ($role === ROLE_ETUDIANT) {
+        $agenda = 'etudiantAGENDA.php';
+    } else {
+        $agenda = 'boardSPHEA.php';
+    }
+    $agendaEstLeBoard = $agenda === 'boardSPHEA.php';
 
-    $liens = [
-        ['board', 'boardSPHEA.php', 'Mon agenda'],
-        ['agenda', $agenda, 'Mon interface'],
-    ];
+    $liens = [];
+    if (!$agendaEstLeBoard) {   // sinon « Board » et « Mon agenda » seraient le même bouton
+        $liens[] = ['board', 'boardSPHEA.php', 'Board'];
+    }
+    $liens[] = ['agenda', $agenda, 'Mon agenda'];
+
+    if ($role === ROLE_ETUDIANT) {
+        $liens[] = ['conferences', 'conferences.php', 'Conférences'];
+    }
     if ($role === ROLE_ADMIN || $role === ROLE_PROFESSEUR) {
         $liens[] = ['conferences', 'conference.php', 'Conférences'];
     }
@@ -31,8 +48,11 @@ function afficherNavigation(string $pageCourante): void
     }
 
     foreach ($liens as [$cle, $url, $libelle]) {
+        $courant = $cle === $pageCourante
+            || ($cle === 'agenda' && $agendaEstLeBoard && $pageCourante === 'board');
+
         echo '<a class="btn btn--accent btn--sm" href="', $url, '"',
-            $cle === $pageCourante ? ' aria-current="page"' : '',
+            $courant ? ' aria-current="page"' : '',
             '>', $libelle, '</a>', "\n";
     }
 }

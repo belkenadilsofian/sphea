@@ -45,8 +45,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'INSERT INTO `Conference`
                     (nom, nom_intervenant, email_pro, description, `date`,
                      duree_minutes, nombre_places, visibilite,
-                     enregistrement_autorise, lieu, id_createur, id_prof_referent, id_intervenant)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+                     enregistrement_autorise, lieu, id_createur, id_prof_referent, id_intervenant,
+                     entreprise_intervenant)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
             );
             $insertion->execute([
                 $d['nom'],
@@ -62,6 +63,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $userId,
                 $d['prof'],
                 $d['intervenant'],
+                $d['entreprise'] !== '' ? $d['entreprise'] : null,
             ]);
 
             $conferenceId = (int) $pdo->lastInsertId();

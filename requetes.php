@@ -23,6 +23,7 @@ function conferencesDeLaSemaine(
         SELECT c.id,
             c.nom,
             c.nom_intervenant,
+            c.entreprise_intervenant,
             c.description,
             c.date,
             c.duree_minutes,

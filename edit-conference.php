@@ -47,6 +47,7 @@ $classesActuelles = array_map('intval', $requeteClasses->fetchAll(PDO::FETCH_COL
 $valeurs = [
     'nom'             => (string) $conf['nom'],
     'nom_intervenant' => (string) $conf['nom_intervenant'],
+    'entreprise'      => (string) ($conf['entreprise_intervenant'] ?? ''),
     'email_pro'       => (string) $conf['email_pro'],
     'description'     => (string) $conf['description'],
     'date'            => (new DateTimeImmutable($conf['date'], $fuseau))->format('Y-m-d\TH:i'),
@@ -82,7 +83,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'UPDATE `Conference` SET
                     nom = ?, nom_intervenant = ?, email_pro = ?, description = ?,
                     `date` = ?, duree_minutes = ?, nombre_places = ?, visibilite = ?,
-                    enregistrement_autorise = ?, lieu = ?, id_prof_referent = ?, id_intervenant = ?
+                    enregistrement_autorise = ?, lieu = ?, id_prof_referent = ?, id_intervenant = ?,
+                    entreprise_intervenant = ?
                  WHERE id = ?'
             );
             $miseAJour->execute([
@@ -98,6 +100,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $d['lieu'],
                 $d['prof'],
                 $d['intervenant'],
+                $d['entreprise'] !== '' ? $d['entreprise'] : null,
                 $idConf,
             ]);
 

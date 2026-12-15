@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/auth.php';    // session, user(), champCsrf(), csrfValide() (charge aussi roles.php)
 require_once __DIR__ . '/checkrightsSPHEA.php'; // verifierAcces()
 require_once __DIR__ . '/includes/db.php';      // db()
+require_once __DIR__ . '/includes/nav.php';     // afficherNavigation()
 require_once __DIR__ . '/fonctions.php';        // e()
 require_once __DIR__ . '/conference_form.php';  // lireConference(), afficherFormulaireConference()
 
@@ -102,10 +103,7 @@ $conferences = $pdo->query('SELECT * FROM `Conference` ORDER BY `date` ASC')->fe
         <a class="brand" href="boardSPHEA.php">SPHEA – Conférences</a>
         <div class="cluster">
             <span class="user-chip"><?= e(user()['email'] ?? '') ?></span>
-            <a class="btn btn--accent btn--sm" href="boardSPHEA.php">Mon agenda</a>
-            <?php if ($estAdmin): ?>
-                <a class="btn btn--accent btn--sm" href="crudSphea.php">Utilisateurs</a>
-            <?php endif; ?>
+            <?php afficherNavigation('conferences'); ?>
             <form method="post" action="deconnexion.php">
                 <?= champCsrf() ?>
                 <button class="btn btn--accent btn--sm" type="submit">Se déconnecter</button>

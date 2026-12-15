@@ -5,6 +5,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/auth.php';   // session, user(), peut(), exiger(), champCsrf(), csrfValide()
 require_once __DIR__ . '/includes/db.php';     // db()
 require_once __DIR__ . '/fonctions.php';       // e(), afficher(), lundiDeLaSemaine(), dateEnFrancais(), dureeEnTexte()
+require_once __DIR__ . '/includes/nav.php';    // afficherNavigation()
 defined('ROLE_ADMIN') || require_once __DIR__ . '/config/roles.php';   // ROLE_ADMIN
 
 /* ============================================================
@@ -325,6 +326,7 @@ foreach ($conferences as $conf) {
             <a class="brand" href="boardSPHEA.php">SPHEA</a>
             <div class="cluster">
                 <span class="user-chip"><?= e($user['email'] ?? '') ?></span>
+                <?php afficherNavigation('agenda'); ?>
                 <form method="post" action="deconnexion.php">
                     <?= champCsrf() ?>
                     <button class="btn btn--accent btn--sm" type="submit">Se déconnecter</button>

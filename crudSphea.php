@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/auth.php';    // session, user(), champCsrf(), csrfValide() (charge aussi roles.php)
 require_once __DIR__ . '/checkrightsSPHEA.php'; // verifierAcces()
 require_once __DIR__ . '/includes/db.php';      // db()
+require_once __DIR__ . '/includes/nav.php';     // afficherNavigation()
 require_once __DIR__ . '/fonctions.php';        // e()
 
 verifierAcces([ROLE_ADMIN]);   // pas administrateur -> redirigé vers boardSPHEA.php
@@ -205,7 +206,7 @@ function libelleRole(int $role, array $roles): string
         <a class="brand" href="crudSphea.php">SPHEA – Administration</a>
         <div class="cluster">
             <span class="user-chip"><?= e(user()['email'] ?? '') ?></span>
-            <a class="btn btn--accent btn--sm" href="boardSPHEA.php">Mon agenda</a>
+            <?php afficherNavigation('utilisateurs'); ?>
             <form method="post" action="deconnexion.php">
                 <?= champCsrf() ?>
                 <button class="btn btn--accent btn--sm" type="submit">Se déconnecter</button>
@@ -216,10 +217,7 @@ function libelleRole(int $role, array $roles): string
 
 <main class="main">
     <div class="container">
-        <div class="board__toolbar">
-            <h1 class="title-accent">Gestion des utilisateurs</h1>
-            <a class="btn btn--primary" href="conference.php">Gérer les conférences</a>
-        </div>
+        <h1 class="title-accent mb-4">Gestion des utilisateurs</h1>
 
         <?php if ($flash): ?>
             <p class="alert alert--<?= $flash['type'] === 'success' ? 'success' : 'danger' ?> mb-4" role="status">

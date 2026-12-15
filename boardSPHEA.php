@@ -80,7 +80,7 @@ foreach (conferencesDeLaSemaine(db(), $user['id'], $lundi, $lundi->modify('+7 da
                             // Elles s'afficheront si requetes.php les renvoie un jour.
                             $intervenant = $conf['nom_intervenant']
                                 ?: trim(($conf['intervenant_prenom'] ?? '') . ' ' . ($conf['intervenant_nom'] ?? ''));
-                            $referent = trim(($conf['referent_prenom'] ?? '') . ' ' . ($conf['referent_nom'] ?? ''));
+                            $referent = (string) ($conf['referent_email'] ?? '');
                             ?>
                             <button
                                 class="event"

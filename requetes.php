@@ -21,13 +21,15 @@ function conferencesDeLaSemaine(
 ): array {
     $sql = <<<'SQL'
         SELECT c.id,
-               c.nom,
-               c.nom_intervenant,
-               c.description,
-               c.date,
-               c.duree_minutes
+            c.nom,
+            c.nom_intervenant,
+            c.description,
+            c.date,
+            c.duree_minutes,
+            ref.email AS referent_email
         FROM Conference c
-        WHERE c.date >= :debut
+        LEFT JOIN `User` ref ON ref.id = c.id_prof_referent
+         WHERE c.date >= :debut
           AND c.date <  :fin
           AND (
                 EXISTS (SELECT 1

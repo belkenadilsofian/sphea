@@ -88,6 +88,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 /* ----------------------------- Liste ----------------------------- */
 $conferences = $pdo->query('SELECT * FROM `Conference` ORDER BY `date` ASC')->fetchAll();
+
+// Conférences auxquelles l'utilisateur connecté participe (table Inscription)
+$requete = $pdo->prepare('SELECT id_conference FROM `Inscription` WHERE id_user = ?');
+$requete->execute([$userId]);
+$mesConferences = array_map('intval', $requete->fetchAll(PDO::FETCH_COLUMN));
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -124,6 +129,15 @@ $conferences = $pdo->query('SELECT * FROM `Conference` ORDER BY `date` ASC')->fe
         <?php endif; ?>
         <?php if (isset($_GET['deleted'])): ?>
             <p class="alert alert--success mb-4" role="status">La conférence a bien été supprimée.</p>
+        <?php endif; ?>
+        <?php if (isset($_GET['participe'])): ?>
+            <p class="alert alert--success mb-4" role="status">Vous participez à cette conférence : elle apparaît dans votre agenda.</p>
+        <?php endif; ?>
+        <?php if (isset($_GET['retire'])): ?>
+            <p class="alert alert--success mb-4" role="status">Vous ne participez plus à cette conférence.</p>
+        <?php endif; ?>
+        <?php if (($_GET['erreur'] ?? '') === 'participation'): ?>
+            <p class="alert alert--danger mb-4" role="alert">Impossible de modifier votre participation à cette conférence.</p>
         <?php endif; ?>
         <?php if (($_GET['erreur'] ?? '') === 'suppression'): ?>
             <p class="alert alert--danger mb-4" role="alert">Suppression impossible : la conférence est encore liée à d’autres données.</p>
@@ -163,7 +177,11 @@ $conferences = $pdo->query('SELECT * FROM `Conference` ORDER BY `date` ASC')->fe
                         <?php foreach ($conferences as $conf): ?>
                             <?php $debut = new DateTimeImmutable($conf['date'], $fuseau); ?>
                             <tr>
-                                <td><strong><?= e($conf['nom']) ?></strong></td>
+                                <?php $participe = in_array((int) $conf['id'], $mesConferences, true); ?>
+                                <td>
+                                    <strong><?= e($conf['nom']) ?></strong>
+                                    <?php if ($participe): ?><span class="badge">Vous participez</span><?php endif; ?>
+                                </td>
                                 <td><?= e((string) $conf['nom_intervenant']) ?></td>
                                 <td><?= $debut->format('d/m/Y H:i') ?></td>
                                 <td><?= (int) $conf['duree_minutes'] ?> min</td>
@@ -177,6 +195,16 @@ $conferences = $pdo->query('SELECT * FROM `Conference` ORDER BY `date` ASC')->fe
                                 <td>
                                     <?php if ($estAdmin || (int) $conf['id_createur'] === $userId): ?>
                                         <div class="cluster">
+                                            <?php if ($estAdmin): ?>
+                                                <form method="post" action="participer-conference.php">
+                                                    <?= champCsrf() ?>
+                                                    <input type="hidden" name="id" value="<?= (int) $conf['id'] ?>">
+                                                    <input type="hidden" name="participer" value="<?= $participe ? '0' : '1' ?>">
+                                                    <button class="btn btn--ghost btn--sm" type="submit">
+                                                        <?= $participe ? 'Je ne participe plus' : 'Je participe' ?>
+                                                    </button>
+                                                </form>
+                                            <?php endif; ?>
                                             <a class="btn btn--ghost btn--sm"
                                                href="edit-conference.php?id=<?= (int) $conf['id'] ?>">Modifier</a>
                                             <form method="post" action="supp-conference.php"

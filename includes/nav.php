@@ -20,8 +20,8 @@ function afficherNavigation(string $pageCourante): void
     $agenda = $role === ROLE_ADMIN ? 'adminAGENDA.php' : 'etudiantAGENDA.php';
 
     $liens = [
-        ['board', 'boardSPHEA.php', 'Board'],
-        ['agenda', $agenda, 'Mon agenda'],
+        ['board', 'boardSPHEA.php', 'Mon agenda'],
+        ['agenda', $agenda, 'Mon interface'],
     ];
     if ($role === ROLE_ADMIN || $role === ROLE_PROFESSEUR) {
         $liens[] = ['conferences', 'conference.php', 'Conférences'];

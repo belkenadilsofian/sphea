@@ -20,6 +20,44 @@ $roles = [
 ];
 $longueurMdpMin = 12;
 
+// Classes proposées dans les formulaires (table Classe : id, nom, section)
+$classes    = $pdo->query('SELECT id, nom, section FROM `Classe` ORDER BY nom')->fetchAll();
+$idsClasses = array_map('intval', array_column($classes, 'id'));
+
+/** Le rôle est-il « étudiant » ? (ROLE_ETUDIANT si défini dans roles.php, sinon 0 comme dans $roles) */
+function estEtudiant(int $role): bool
+{
+    return $role === (defined('ROLE_ETUDIANT') ? ROLE_ETUDIANT : 0);
+}
+
+/**
+ * Rattache un étudiant à une seule classe (null = aucune) dans Association_Classe_User.
+ * Les comptes qui ne sont pas étudiants ne sont pas touchés.
+ */
+function assignerClasse(PDO $pdo, int $idUser, int $role, ?int $idClasse): void
+{
+    if (!estEtudiant($role)) {
+        return;
+    }
+
+    $pdo->prepare('DELETE FROM `Association_Classe_User` WHERE id_user = :id')->execute(['id' => $idUser]);
+
+    if ($idClasse !== null) {
+        $pdo->prepare('INSERT INTO `Association_Classe_User` (id_classe, id_user) VALUES (:classe, :id)')
+            ->execute(['classe' => $idClasse, 'id' => $idUser]);
+    }
+}
+
+/** Affiche les <option> du menu « Classe », avec $choisie présélectionnée. */
+function optionsClasses(array $classes, ?int $choisie): void
+{
+    echo '<option value="">-- Aucune --</option>';
+    foreach ($classes as $classe) {
+        echo '<option value="', (int) $classe['id'], '"', $choisie === (int) $classe['id'] ? ' selected' : '', '>',
+            e($classe['nom']), ' (Section : ', e((string) $classe['section']), ')</option>';
+    }
+}
+
 /** Message affiché une fois après une redirection (évite le renvoi du formulaire au rechargement). */
 function crudFlash(string $type, string $texte): void
 {
@@ -51,7 +89,8 @@ function emailDejaUtilise(PDO $pdo, string $email, int $sauf = 0): bool
 // ---------------------------------------------------------------------------
 $erreurCreation = '';
 $erreurEdition  = '';
-$saisie         = ['email' => '', 'role' => 0];   // pour réafficher le formulaire d'ajout après une erreur
+$saisie         = ['email' => '', 'role' => 0, 'classe' => null];   // pour réafficher le formulaire d'ajout après une erreur
+$classe         = null;
 $modifierId     = filter_input(INPUT_GET, 'modifier', FILTER_VALIDATE_INT) ?: 0;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -65,10 +104,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email  = trim((string) ($_POST['email'] ?? ''));
     $role   = filter_input(INPUT_POST, 'role', FILTER_VALIDATE_INT);
     $mdp    = (string) ($_POST['mdp'] ?? '');
+    // Classe : null si « Aucune », false si la valeur n'est pas un entier
+    $classeBrute = trim((string) ($_POST['classe'] ?? ''));
+    $classe      = $classeBrute === '' ? null : filter_var($classeBrute, FILTER_VALIDATE_INT);
+    $classeValide = $classe === null || (is_int($classe) && in_array($classe, $idsClasses, true));
 
     // ----- AJOUTER -----
     if ($action === 'creer') {
-        $saisie = ['email' => $email, 'role' => is_int($role) ? $role : 0];
+        $saisie = ['email' => $email, 'role' => is_int($role) ? $role : 0, 'classe' => is_int($classe) ? $classe : null];
 
         if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 255) {
             $erreurCreation = 'Veuillez saisir une adresse e-mail valide.';
@@ -76,19 +119,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $erreurCreation = 'Le rôle choisi est invalide.';
         } elseif (strlen($mdp) < $longueurMdpMin) {
             $erreurCreation = "Le mot de passe doit contenir au moins $longueurMdpMin caractères.";
+        } elseif (!$classeValide) {
+            $erreurCreation = 'La classe choisie est invalide.';
         } elseif (emailDejaUtilise($pdo, $email)) {
             $erreurCreation = 'Cette adresse e-mail est déjà utilisée.';
         } else {
             try {
+                $pdo->beginTransaction();
+
                 $requete = $pdo->prepare('INSERT INTO `User` (role, email, mdp) VALUES (:role, :email, :mdp)');
                 $requete->execute([
                     'role'  => $role,
                     'email' => $email,
                     'mdp'   => password_hash($mdp, PASSWORD_DEFAULT),
                 ]);
+                assignerClasse($pdo, (int) $pdo->lastInsertId(), $role, $classe);
+
+                $pdo->commit();
                 crudFlash('success', 'Le compte ' . $email . ' a été créé.');
                 crudRediriger();
             } catch (PDOException $exception) {
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
                 $erreurCreation = 'Création impossible. Vérifiez les informations et réessayez.';
             }
         }
@@ -118,10 +171,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $erreurEdition = 'Le rôle choisi est invalide.';
         } elseif ($mdp !== '' && strlen($mdp) < $longueurMdpMin) {
             $erreurEdition = "Le nouveau mot de passe doit contenir au moins $longueurMdpMin caractères.";
+        } elseif (!$classeValide) {
+            $erreurEdition = 'La classe choisie est invalide.';
         } elseif (emailDejaUtilise($pdo, $email, $id)) {
             $erreurEdition = 'Cette adresse e-mail est déjà utilisée par un autre compte.';
         } else {
             try {
+                $pdo->beginTransaction();
+
                 $sql    = 'UPDATE `User` SET email = :email, role = :role';
                 $params = ['email' => $email, 'role' => $role, 'id' => $id];
                 if ($mdp !== '') {                      // mot de passe vide = inchangé
@@ -129,10 +186,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $params['mdp'] = password_hash($mdp, PASSWORD_DEFAULT);
                 }
                 $pdo->prepare($sql . ' WHERE id = :id')->execute($params);
+                assignerClasse($pdo, $id, (int) $role, $classe);
 
+                $pdo->commit();
                 crudFlash('success', 'Le compte ' . $email . ' a été mis à jour.');
                 crudRediriger();
             } catch (PDOException $exception) {
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
                 $erreurEdition = 'Modification impossible. Veuillez réessayer.';
             }
         }
@@ -146,13 +208,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             crudFlash('danger', 'Vous ne pouvez pas supprimer votre propre compte.');
         } else {
             try {
+                $pdo->beginTransaction();
+
+                // Le rattachement à une classe ne doit pas empêcher la suppression du compte.
+                $pdo->prepare('DELETE FROM `Association_Classe_User` WHERE id_user = :id')->execute(['id' => $id]);
+
                 $requete = $pdo->prepare('DELETE FROM `User` WHERE id = :id');
                 $requete->execute(['id' => $id]);
+
+                $pdo->commit();
                 crudFlash(
                     $requete->rowCount() > 0 ? 'success' : 'danger',
                     $requete->rowCount() > 0 ? 'Le compte a été supprimé.' : 'Utilisateur introuvable.'
                 );
             } catch (PDOException $exception) {
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
                 // Clé étrangère : le compte est lié à des conférences, des inscriptions, etc.
                 crudFlash('danger', 'Suppression impossible : ce compte est encore lié à des conférences ou des inscriptions.');
             }
@@ -175,15 +247,33 @@ if ($modifierId > 0) {
     $enEdition = $requete->fetch() ?: null;
 }
 
+// Classe actuelle du compte en modification (ou celle saisie si le formulaire vient d'être refusé)
+$classeEdition = null;
+if ($enEdition) {
+    $requete = $pdo->prepare('SELECT id_classe FROM `Association_Classe_User` WHERE id_user = :id ORDER BY id_classe LIMIT 1');
+    $requete->execute(['id' => $enEdition['id']]);
+    $valeur = $requete->fetchColumn();
+    $classeEdition = $valeur === false ? null : (int) $valeur;
+
+    if ($erreurEdition !== '') {
+        $classeEdition = is_int($classe) ? $classe : null;
+    }
+}
+
 // Liste, avec recherche facultative par e-mail (?q=...)
 $recherche = trim((string) ($_GET['q'] ?? ''));
-$sql       = 'SELECT id, email, role FROM `User`';
+$sql       = 'SELECT u.id, u.email, u.role,
+                     (SELECT GROUP_CONCAT(c.nom ORDER BY c.nom SEPARATOR \', \')
+                        FROM `Association_Classe_User` a
+                        JOIN `Classe` c ON c.id = a.id_classe
+                       WHERE a.id_user = u.id) AS classes
+              FROM `User` u';
 $params    = [];
 if ($recherche !== '') {
-    $sql .= ' WHERE email LIKE :q';
+    $sql .= ' WHERE u.email LIKE :q';
     $params['q'] = '%' . addcslashes($recherche, '%_\\') . '%';
 }
-$requete = $pdo->prepare($sql . ' ORDER BY email ASC');
+$requete = $pdo->prepare($sql . ' ORDER BY u.email ASC');
 $requete->execute($params);
 $utilisateurs = $requete->fetchAll();
 
@@ -254,6 +344,14 @@ function libelleRole(int $role, array $roles): string
                     </div>
 
                     <div class="field field--full">
+                        <label class="field__label" for="creer-classe">Classe</label>
+                        <select class="select" id="creer-classe" name="classe">
+                            <?php optionsClasses($classes, $saisie['classe']); ?>
+                        </select>
+                        <span class="field__help">Utilisée uniquement pour les comptes de rôle Étudiant.</span>
+                    </div>
+
+                    <div class="field field--full">
                         <label class="field__label" for="creer-mdp">Mot de passe</label>
                         <input class="input" id="creer-mdp" type="password" name="mdp" required
                                minlength="<?= $longueurMdpMin ?>" autocomplete="new-password">
@@ -302,6 +400,14 @@ function libelleRole(int $role, array $roles): string
                         </div>
 
                         <div class="field field--full">
+                            <label class="field__label" for="modifier-classe">Classe</label>
+                            <select class="select" id="modifier-classe" name="classe">
+                                <?php optionsClasses($classes, $classeEdition); ?>
+                            </select>
+                            <span class="field__help">Utilisée uniquement pour les comptes de rôle Étudiant.</span>
+                        </div>
+
+                        <div class="field field--full">
                             <label class="field__label" for="modifier-mdp">Nouveau mot de passe</label>
                             <input class="input" id="modifier-mdp" type="password" name="mdp"
                                    autocomplete="new-password" placeholder="Laisser vide pour ne pas le changer">
@@ -335,11 +441,11 @@ function libelleRole(int $role, array $roles): string
             <div class="table-wrap">
                 <table class="table">
                     <thead>
-                        <tr><th>Adresse e-mail</th><th>Rôle</th><th>Actions</th></tr>
+                        <tr><th>Adresse e-mail</th><th>Rôle</th><th>Classe</th><th>Actions</th></tr>
                     </thead>
                     <tbody>
                     <?php if (!$utilisateurs): ?>
-                        <tr><td colspan="3" class="text-muted">Aucun utilisateur trouvé.</td></tr>
+                        <tr><td colspan="4" class="text-muted">Aucun utilisateur trouvé.</td></tr>
                     <?php endif; ?>
 
                     <?php foreach ($utilisateurs as $compte): ?>
@@ -354,6 +460,7 @@ function libelleRole(int $role, array $roles): string
                                     <?= e(libelleRole((int) $compte['role'], $roles)) ?>
                                 </span>
                             </td>
+                            <td><?= e((string) ($compte['classes'] ?? '')) ?></td>
                             <td>
                                 <div class="cluster">
                                     <a class="btn btn--ghost btn--sm"

@@ -7,7 +7,7 @@ declare(strict_types=1);
  *   Administrateur : Board | Mon agenda (adminAGENDA.php)    | Conférences (gestion) | Utilisateurs
  *   Professeur     :         Mon agenda (boardSPHEA.php)     | Conférences (gestion)
  *   Intervenant    :         Mon agenda (boardSPHEA.php)
- *   Étudiant       : Board | Mon agenda (etudiantAGENDA.php) | Conférences (inscriptions, conferences.php)
+ *   Étudiant       : Board | Mon agenda (etudiantAGENDA.php, où il s'inscrit aussi aux conférences)
  *
  * Prérequis : includes/auth.php chargé avant l'appel (user() et les constantes ROLE_*).
  * $pageCourante : 'board', 'agenda', 'conferences' ou 'utilisateurs' (le bouton de la page
@@ -33,13 +33,10 @@ function afficherNavigation(string $pageCourante): void
 
     $liens = [];
     if (!$agendaEstLeBoard) {   // sinon « Board » et « Mon agenda » seraient le même bouton
-        $liens[] = ['board', 'boardSPHEA.php', 'Board'];
+        $liens[] = ['board', 'boardSPHEA.php', 'Mon agenda'];
     }
-    $liens[] = ['agenda', $agenda, 'Mon agenda'];
+    $liens[] = ['agenda', $agenda, 'Mon interface'];
 
-    if ($role === ROLE_ETUDIANT) {
-        $liens[] = ['conferences', 'conferences.php', 'Conférences'];
-    }
     if ($role === ROLE_ADMIN || $role === ROLE_PROFESSEUR) {
         $liens[] = ['conferences', 'conference.php', 'Conférences'];
     }
